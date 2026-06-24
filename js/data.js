@@ -76,8 +76,8 @@ const DB = {
     { id: 'TXN-1011', date: '2026-06-18', time: '09:30', customer: 'Alice Johnson', customerName:'Alice Johnson',   items: 2, subtotal: 8.00,  tax: 0.64, total: 8.64,  method:'cash', payment:'Cash',          status:'completed', cartItems:[{id:'P001',name:'Americano Coffee',emoji:'☕',price:4.50,qty:1,cost:1.20},{id:'P003',name:'Green Tea',emoji:'🍵',price:3.50,qty:1,cost:0.80}] },
     { id: 'TXN-1012', date: '2026-06-18', time: '10:15', customer: 'Grace Kim',     customerName:'Grace Kim',       items: 1, subtotal: 49.99, tax: 4.00, total: 53.99, method:'bank', payment:'Bank Transfer',   status:'completed', cartItems:[{id:'P007',name:'Wireless Earbuds',emoji:'🎧',price:49.99,qty:1,cost:18.00}] },
     { id: 'TXN-1013', date: '2026-06-18', time: '11:00', customer: 'Bob Smith',     customerName:'Bob Smith',       items: 3, subtotal: 10.00, tax: 0.80, total: 10.80, method:'cash', payment:'Cash',          status:'completed', cartItems:[{id:'P004',name:'Croissant',emoji:'🥐',price:3.00,qty:2,cost:1.00},{id:'P006',name:'Orange Juice',emoji:'🍊',price:4.00,qty:1,cost:1.00}] },
-    { id: 'TXN-1014', date: '2026-06-18', time: '13:20', customer: 'Walk-in',       customerName:'Walk-in Customer',items: 2, subtotal: 22.00, tax: 1.76, total: 23.76, method:'cash', payment:'Cash',          status:'completed', cartItems:[{id:'P011',name:'T-Shirt (White)',emoji:'👕',price:22.00,qty:1,cost:7.00}] },
-    { id: 'TXN-1015', date: '2026-06-18', time: '15:45', customer: 'Carol Williams',customerName:'Carol Williams',  items: 1, subtotal: 59.99, tax: 4.80, total: 64.79, method:'bank', payment:'Bank Transfer',   status:'completed', cartItems:[{id:'P012',name:'Denim Jeans',emoji:'👖',price:59.99,qty:1,cost:20.00}] },
+    { id: 'TXN-1014', date: '2026-06-18', time: '13:20', customer: 'Walk-in',       customerName:'Walk-in Customer',items: 2, subtotal: 22.00, tax: 1.76, total: 23.76, method:'cash', payment:'Cash',          status:'completed', orderType:'delivery', deliveryLocation:'Hulhumalé, Lot 11084, Flat 3B', deliveryContact:'+960 777 1234', deliveryStatus:'pending', cartItems:[{id:'P011',name:'T-Shirt (White)',emoji:'👕',price:22.00,qty:1,cost:7.00}] },
+    { id: 'TXN-1015', date: '2026-06-18', time: '15:45', customer: 'Carol Williams',customerName:'Carol Williams',  items: 1, subtotal: 59.99, tax: 4.80, total: 64.79, method:'bank', payment:'Bank Transfer',   status:'completed', orderType:'delivery', deliveryLocation:'Malé, Majeedhee Magu, House Velaanaage', deliveryContact:'+960 991 5566', deliveryStatus:'delivered', deliveredAt:'2026-06-18T16:40:00.000Z', cartItems:[{id:'P012',name:'Denim Jeans',emoji:'👖',price:59.99,qty:1,cost:20.00}] },
     // Jan 2026
     { id: 'TXN-2001', date: '2026-01-10', time: '10:00', customer: 'Walk-in',       customerName:'Walk-in Customer',items: 2, subtotal: 25.50, tax: 2.04, total: 27.54, method:'cash', payment:'Cash',          status:'completed', cartItems:[] },
     { id: 'TXN-2002', date: '2026-01-15', time: '14:00', customer: 'Alice Johnson', customerName:'Alice Johnson',   items: 3, subtotal: 72.00, tax: 5.76, total: 77.76, method:'bank', payment:'Bank Transfer',   status:'completed', cartItems:[] },
@@ -349,6 +349,17 @@ const DB = {
       record.method  = DB.methodKey(record.method || record.payment);
       record.payment = DB.methodLabel(record.method);
     }
+    // Pickup/Delivery fulfillment + scheduling. Delivery orders start "pending"
+    // and are scheduled for their order date unless the caller specified one.
+    if (record.orderType === 'delivery') {
+      if (record.deliveryStatus !== 'delivered') record.deliveryStatus = 'pending';
+      if (!record.scheduledDate) record.scheduledDate = record.date;
+      if (record.deliveredAt === undefined) record.deliveredAt = null;
+      if (!Array.isArray(record.postponeLog)) record.postponeLog = [];
+    } else {
+      record.deliveryStatus = null;
+      record.deliveredAt = null;
+    }
     // Inventory: single source of truth — decrement stock from the cart.
     // it.id may be a product id or a variant id; applyStockDelta handles both.
     (record.cartItems || []).forEach(it => { DB.applyStockDelta(it.id, -it.qty, 'sale', id); });
@@ -376,6 +387,74 @@ const DB = {
     }
     t.status = 'refunded';
     return true;
+  },
+
+  // ── Delivery fulfillment (Orders hub) ────────────────────────
+  // These client-side methods stand in for the REST endpoints in the brief:
+  //   markDelivered     → PATCH /orders/:id/deliver
+  //   postponeDelivery  → PATCH /orders/:id/postpone
+  //   queryOrders       → GET   /orders?date=&type=&status=
+  // (This app is an offline localStorage front-end; there is no live DB server.)
+  _findTxn(id) { return DB.transactions.find(x => String(x.id) === String(id)); },
+  markDelivered(id) {
+    const t = DB._findTxn(id);
+    if (!t || t.orderType !== 'delivery') return null;
+    t.deliveryStatus = 'delivered';
+    t.deliveredAt = new Date().toISOString();
+    return t;
+  },
+  unmarkDelivered(id) {
+    const t = DB._findTxn(id);
+    if (!t || t.orderType !== 'delivery') return null;
+    t.deliveryStatus = 'pending';
+    t.deliveredAt = null;
+    return t;
+  },
+  // Move a pending delivery to the next day; log the carry-over (original → new).
+  postponeDelivery(id) {
+    const t = DB._findTxn(id);
+    if (!t || t.orderType !== 'delivery' || t.deliveryStatus === 'delivered') return null;
+    const from = t.scheduledDate || t.date;
+    // Add a day via noon-UTC to avoid timezone date rollover.
+    const d = new Date(from + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + 1);
+    const to = d.toISOString().split('T')[0];
+    t.scheduledDate = to;
+    t.postponedFrom = from;
+    if (!Array.isArray(t.postponeLog)) t.postponeLog = [];
+    t.postponeLog.push({ from, to, at: new Date().toISOString() });
+    return t;
+  },
+  // Effective date for the Orders hub & reminders: deliveries use their
+  // scheduled date (so postponed orders move forward), pickups use order date.
+  orderDate(t) { return (t.orderType === 'delivery' && t.scheduledDate) ? t.scheduledDate : t.date; },
+  // Filtered order query (stands in for GET /orders?date&type&status).
+  // date: 'today' | 'week' | 'all' · type: 'all'|'delivery'|'pickup' · status: 'all'|'pending'|'delivered'
+  queryOrders({ date = 'all', type = 'all', status = 'all' } = {}) {
+    const today = new Date().toISOString().split('T')[0];
+    // Monday→Sunday window for the current week.
+    const now = new Date();
+    const dow = (now.getUTCDay() + 6) % 7; // 0 = Monday
+    const mon = new Date(now); mon.setUTCDate(now.getUTCDate() - dow);
+    const sun = new Date(mon); sun.setUTCDate(mon.getUTCDate() + 6);
+    const monStr = mon.toISOString().split('T')[0];
+    const sunStr = sun.toISOString().split('T')[0];
+    return DB.transactions.filter(t => {
+      if (t.status === 'refunded') return false;
+      if (type === 'delivery' && t.orderType !== 'delivery') return false;
+      if (type === 'pickup'   && t.orderType !== 'pickup')   return false;
+      if (status === 'pending'   && !(t.orderType === 'delivery' && t.deliveryStatus === 'pending'))   return false;
+      if (status === 'delivered' && !(t.orderType === 'delivery' && t.deliveryStatus === 'delivered')) return false;
+      const od = DB.orderDate(t);
+      if (date === 'today' && od !== today) return false;
+      if (date === 'week'  && (od < monStr || od > sunStr)) return false;
+      return true;
+    });
+  },
+  // Pending delivery orders scheduled for a given day (for the daily reminder).
+  pendingDeliveriesOn(dateStr) {
+    return DB.transactions.filter(t => t.status !== 'refunded' && t.orderType === 'delivery'
+      && t.deliveryStatus === 'pending' && DB.orderDate(t) === dateStr);
   },
 
   // One-time data migration: backfill a consistent schema on seed/legacy rows
@@ -406,6 +485,16 @@ const DB = {
       ['subtotal','discount','tax','total'].forEach(k => { if (t[k] != null) t[k] = DB.money(t[k]); });
       // Pickup/Delivery: default legacy sales to pickup.
       if (!t.orderType) t.orderType = 'pickup';
+      // Delivery fulfillment + scheduling fields.
+      if (t.orderType === 'delivery') {
+        if (t.deliveryStatus !== 'delivered' && t.deliveryStatus !== 'pending') t.deliveryStatus = 'pending';
+        if (!t.scheduledDate) t.scheduledDate = t.date;
+        if (t.deliveredAt === undefined) t.deliveredAt = null;
+        if (!Array.isArray(t.postponeLog)) t.postponeLog = [];
+      } else {
+        t.deliveryStatus = null;
+        t.deliveredAt = null;
+      }
     });
 
     // Products show a clean letter badge instead of an emoji.

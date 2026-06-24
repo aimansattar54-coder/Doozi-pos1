@@ -40,6 +40,10 @@ const App = {
   viewMode:         'auto',
   user:             null,
   dropdownOpen:     false,
+  orderDateFilter:   'today',   // Orders hub: 'today' | 'week' | 'all'
+  orderTypeFilter:   'all',     // Orders hub: 'all' | 'delivery' | 'pickup'
+  orderStatusFilter: 'all',     // Orders hub: 'all' | 'pending' | 'delivered'
+  ordersTab:         'orders',  // Merged Orders screen sub-tab: 'orders' | 'preorders'
 };
 
 /* ══════════════════════════════════════════════════════════
@@ -151,11 +155,11 @@ function doGoogleLogin() {
     <div style="font-size:13px;color:#666;margin-bottom:20px">Connecting to your Google account…</div>
     <div style="display:flex;flex-direction:column;gap:10px">
       <div style="padding:12px 16px;border:1.5px solid #ddd;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;text-align:left" onclick="selectGoogleAcc('admin@doozipos.com','Admin User','AS','Owner')">
-        <div style="width:36px;height:36px;border-radius:50%;background:#F5C842;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">AS</div>
+        <div style="width:36px;height:36px;border-radius:50%;background:#0D6B5E;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">AS</div>
         <div><div style="font-size:13.5px;font-weight:600">Admin User</div><div style="font-size:12px;color:#666">admin@doozipos.com</div></div>
       </div>
       <div style="padding:12px 16px;border:1.5px solid #ddd;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;text-align:left" onclick="selectGoogleAcc('manager@doozipos.com','Store Manager','SM','Store Manager')">
-        <div style="width:36px;height:36px;border-radius:50%;background:#FFDE59;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">SM</div>
+        <div style="width:36px;height:36px;border-radius:50%;background:#2BB5A0;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">SM</div>
         <div><div style="font-size:13.5px;font-weight:600">Store Manager</div><div style="font-size:12px;color:#666">manager@doozipos.com</div></div>
       </div>
     </div>
@@ -247,7 +251,8 @@ function renderPage(page, el) {
     'supplier-invoices': renderSupplierInvoices,
     quotations: renderQuotations, returns: renderReturns,
     marketing: renderMarketing,
-    preorders: renderPreOrders,
+    preorders: (e) => { App.ordersTab = 'preorders'; renderOrders(e); },
+    orders: renderOrders,
   };
   (fns[page] || renderDashboard)(el);
 }
@@ -276,6 +281,8 @@ const iconCash    = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 const iconCard    = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>`;
 const iconSplit   = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`;
 const iconArrowUp = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px"><polyline points="18 15 12 9 6 15"/></svg>`;
+const iconCopy     = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+const iconWhatsApp = () => `<svg viewBox="0 0 24 24" fill="currentColor" style="width:15px;height:15px"><path d="M.057 24l1.687-6.163a11.867 11.867 0 0 1-1.587-5.945C.16 5.335 5.495 0 12.05 0a11.817 11.817 0 0 1 8.413 3.488 11.824 11.824 0 0 1 3.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 0 1-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>`;
 
 /* ══════════════════════════════════════════════════════════
    HELPERS
@@ -305,7 +312,7 @@ function txnCard(t) {
     <div class="txn-icon" style="background:${colors[i]};color:${textColors[i]}">${iconReceipt()}</div>
     <div class="txn-info">
       <div class="txn-name">${t.customerName || t.customer || 'Walk-in Customer'}</div>
-      <div class="txn-meta">${t.date} · ${t.items} item${t.items !== 1 ? 's' : ''} · ${badge} ${orderTypeBadge(t)}</div>
+      <div class="txn-meta">${t.date} · ${t.items} item${t.items !== 1 ? 's' : ''} · ${badge} ${orderTypeBadge(t)} ${deliveryStatusBadge(t)}</div>
     </div>
     <div class="txn-right">
       <div class="txn-amount">${DB.fmt(t.total)}</div>
@@ -320,6 +327,22 @@ function orderTypeBadge(t) {
   return t.orderType === 'delivery'
     ? `<span class="badge-pill" style="font-size:9.5px;background:var(--pastel-purple);color:#6D28D9;font-weight:700">Delivery</span>`
     : `<span class="badge-pill" style="font-size:9.5px;background:var(--pastel-teal);color:#0F766E;font-weight:700">Pickup</span>`;
+}
+
+// Delivery fulfillment indicator (only for delivery orders).
+function deliveryStatusBadge(t) {
+  if (!t || t.orderType !== 'delivery') return '';
+  return t.deliveryStatus === 'delivered'
+    ? `<span class="badge-pill" style="font-size:9.5px;background:var(--pastel-green);color:#065F46;font-weight:700">Delivered ✓</span>`
+    : `<span class="badge-pill" style="font-size:9.5px;background:var(--pastel-orange);color:#C2410C;font-weight:700">Pending</span>`;
+}
+
+// Format an ISO timestamp like "Jun 18, 2026 · 4:40 PM" for delivered-at display.
+function formatDateTime(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit' });
+  } catch (_) { return String(iso); }
 }
 
 function formatDate(d) {
@@ -587,6 +610,29 @@ function removeAd(id) {
 /* ══════════════════════════════════════════════════════════
    DASHBOARD
    ══════════════════════════════════════════════════════════ */
+/* ── Part 5: Daily pending-delivery reminder (dashboard banner) ── */
+function deliveryReminderBannerHTML() {
+  const today = new Date().toISOString().split('T')[0];
+  const n = DB.pendingDeliveriesOn(today).length;
+  if (!n) return '';
+  return `<div class="reminder-banner" onclick="goToPendingDeliveries()" role="button" tabindex="0"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToPendingDeliveries()}">
+    <div class="rb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+    <div style="flex:1;min-width:0">
+      <div class="rb-title">${n} pending ${n===1?'delivery':'deliveries'} today</div>
+      <div class="rb-sub">Tap to view and mark them delivered.</div>
+    </div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" style="width:18px;height:18px;flex-shrink:0" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+  </div>`;
+}
+// Jump to the Orders hub pre-filtered to today's pending deliveries.
+function goToPendingDeliveries() {
+  App.orderDateFilter   = 'today';
+  App.orderTypeFilter   = 'delivery';
+  App.orderStatusFilter = 'pending';
+  navigate('orders');
+}
+
 function renderDashboard(el) {
   const _nd = new Date(); const today = `${_nd.getFullYear()}-${String(_nd.getMonth()+1).padStart(2,'0')}-${String(_nd.getDate()).padStart(2,'0')}`;
   // Revenue figures count completed sales only — refunds are excluded.
@@ -617,7 +663,7 @@ function renderDashboard(el) {
   const pieData = [];
   if (cashToday  > 0) pieData.push({label:'Cash',  val:cashToday,  color:'#4ECDC4'});
   if (bankToday  > 0) pieData.push({label:'Bank',  val:bankToday,  color:'#FFE66D'});
-  if (otherToday > 0) pieData.push({label:'Other', val:otherToday, color:'#FFD42E'});
+  if (otherToday > 0) pieData.push({label:'Other', val:otherToday, color:'#14877A'});
 
   let pieSVG = '';
   if (!pieData.length || todayRev === 0) {
@@ -731,12 +777,12 @@ function renderDashboard(el) {
       <!-- ═══ HEADER (on the global teal band) ═══ -->
       <div style="position:relative;z-index:1;padding:18px 16px 2px">
         <div style="margin-bottom:18px">
-          <div style="font-size:12px;color:#0D6B5E;font-weight:600">Welcome back</div>
-          <div style="font-size:18px;font-weight:800;color:#0D6B5E;letter-spacing:-0.3px">${biz.businessName}</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.78);font-weight:500">Welcome back</div>
+          <div style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.3px;text-shadow:0 1px 3px rgba(0,0,0,0.12)">${biz.businessName}</div>
         </div>
         <div style="text-align:center;margin-bottom:4px">
-          <div style="font-size:11.5px;color:#0D6B5E;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px">Today's Revenue</div>
-          <div style="font-size:42px;font-weight:900;color:#0D6B5E;letter-spacing:-2px;line-height:1">${DB.fmt(todayRev)}</div>
+          <div style="font-size:11.5px;color:rgba(255,255,255,0.82);font-weight:700;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px">Today's Revenue</div>
+          <div style="font-size:42px;font-weight:900;color:#fff;letter-spacing:-2px;line-height:1;text-shadow:0 2px 10px rgba(0,0,0,0.15)">${DB.fmt(todayRev)}</div>
           <div style="display:flex;justify-content:center;gap:10px;margin-top:14px">
             <div style="background:rgba(255,255,255,0.92);border-radius:20px;padding:5px 14px;box-shadow:var(--shadow-sm)"><span style="font-size:11.5px;color:var(--text-secondary);font-weight:600">${todayTxn.length} orders</span></div>
             <div style="background:rgba(255,255,255,0.92);border-radius:20px;padding:5px 14px;box-shadow:var(--shadow-sm)"><span style="font-size:11.5px;color:var(--text-secondary);font-weight:600">Avg ${DB.fmt(avgTicket)}</span></div>
@@ -746,6 +792,8 @@ function renderDashboard(el) {
 
       <!-- ═══ CONTENT ═══ -->
       <div style="position:relative;z-index:1;padding:18px 14px 0">
+
+      ${deliveryReminderBannerHTML()}
 
       <!-- ═══ THIS MONTH — Income / Expense ═══ -->
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -1326,11 +1374,95 @@ function confirmPayment() {
     cartItems: App.cart.map(i=>({...i})),
   });
 
+  const wasDelivery = t.orderType === 'delivery';
   closeModal();
   App.cart=[]; App.discount=0; App.discountType='percent'; App.discountLabel=''; App.promoCode=null;
   App.selectedCustomer=null; App.cashEntered=''; App.bankReceipt=null; resetOrderType();
   showToast(`Sale #${t.id} complete — ${DB.fmt(total)}`, 'success');
   navigate('dashboard');
+  // Delivery orders: offer to message the delivery rider (skippable).
+  if (wasDelivery) openDeliveryMessageModal(t.id);
+}
+
+/* ── Part 1: Send order details to the delivery rider ──────────
+   Opens an editable, pre-filled message with WhatsApp / SMS / Copy
+   options. Always skippable. */
+function buildDeliveryMessage(t) {
+  const biz = DB.settings.businessName || 'Our store';
+  const items = (t.cartItems || []).map(i => `• ${i.qty}× ${i.name}`).join('\n') || '• (items not itemized)';
+  const lines = [
+    `🛵 New Delivery Order — ${t.id}`,
+    `From: ${biz}`,
+    ``,
+    `Customer: ${t.customerName || 'Walk-in Customer'}`,
+    `Address: ${t.deliveryLocation || '—'}`,
+    `Contact: ${t.deliveryContact || '—'}`,
+    ``,
+    `Items:`,
+    items,
+    ``,
+    `Total to collect: ${DB.fmt(t.total)} (${t.payment || 'Cash'})`,
+  ];
+  if (t.notes) lines.push('', `Notes: ${t.notes}`);
+  return lines.join('\n');
+}
+
+function openDeliveryMessageModal(txnId) {
+  const t = DB.transactions.find(x => String(x.id) === String(txnId));
+  if (!t) return;
+  App._delivMsgId = t.id;
+  const escHtml = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const msg = buildDeliveryMessage(t);
+  const body = `
+    <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px">Send the delivery details to your rider. Edit the message if you like, or skip for now.</p>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--pastel-purple);border-radius:var(--r);padding:11px 13px;margin-bottom:12px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6D28D9" stroke-width="2" style="width:20px;height:20px;flex-shrink:0"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      <div style="min-width:0"><div style="font-size:13.5px;font-weight:800;color:#5B21B6">${t.deliveryContact || 'No contact number'}</div>
+      <div style="font-size:11.5px;color:#6D28D9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.deliveryLocation || ''}</div></div>
+    </div>
+    <label class="form-label">Message</label>
+    <textarea id="delivMsg" class="form-control" style="min-height:180px;font-size:13px;line-height:1.5;font-family:inherit;resize:vertical">${escHtml(msg)}</textarea>`;
+  const footer = `
+    <button class="btn btn-secondary" onclick="closeModal()">Skip</button>
+    <button class="btn btn-ghost" onclick="copyDeliveryMessage()">${iconCopy()} Copy</button>
+    <button class="btn btn-secondary" onclick="sendDeliverySMS()">SMS</button>
+    <button class="btn btn-success" onclick="sendDeliveryWhatsApp()">${iconWhatsApp()} WhatsApp</button>`;
+  openModal('Send to Delivery Rider', body, footer, 'modal-lg');
+}
+
+function _getDelivMsg() { const e = document.getElementById('delivMsg'); return e ? e.value : ''; }
+function _delivContact() {
+  const t = DB.transactions.find(x => String(x.id) === String(App._delivMsgId));
+  return t ? (t.deliveryContact || '') : '';
+}
+function sendDeliveryWhatsApp() {
+  const num  = _delivContact().replace(/[^\d]/g, '');
+  const text = encodeURIComponent(_getDelivMsg());
+  const url  = num ? `https://wa.me/${num}?text=${text}` : `https://wa.me/?text=${text}`;
+  window.open(url, '_blank');
+  showToast('Opening WhatsApp…', 'info');
+  closeModal();
+}
+function sendDeliverySMS() {
+  const num  = _delivContact().replace(/[^\d+]/g, '');
+  const body = encodeURIComponent(_getDelivMsg());
+  // "?&body=" maximizes cross-device compatibility for the SMS deep link.
+  window.location.href = `sms:${num}?&body=${body}`;
+  closeModal();
+}
+function copyDeliveryMessage() {
+  const txt = _getDelivMsg();
+  const done = () => showToast('Message copied to clipboard', 'success');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopyText(txt, done));
+  } else { fallbackCopyText(txt, done); }
+}
+function fallbackCopyText(txt, done) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done && done(); } catch (_) { showToast('Could not copy', 'error'); }
+  document.body.removeChild(ta);
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -1501,9 +1633,9 @@ function renderInvoices(el) {
 }
 
 /* ── View Transaction Receipt ──────────────────────────────── */
-function viewTransaction(id) {
-  const t = DB.transactions.find(x => x.id === id);
-  if (!t) return;
+// The receipt's document config — shared by the on-screen template (buildDocHTML)
+// and the shareable image renderer (renderDocCanvas) so they never drift.
+function buildReceiptCfg(t) {
   const customer = t.customerName || t.customer || 'Walk-in Customer';
   const biz      = DB.settings;
   const pmLabel  = DB.methodLabel(t.method || t.payment);
@@ -1517,10 +1649,8 @@ function viewTransaction(id) {
     `<div>Paid via ${pmLabel}</div>`,
     `<div>Order Type: <b>${t.orderType==='delivery'?'Delivery':'Pickup'}</b></div>`,
   ];
-  if (t.orderType === 'delivery') {
-    if (t.deliveryLocation) metaLines.push(`<div>Deliver to: <b>${t.deliveryLocation}</b></div>`);
-    if (t.deliveryContact)  metaLines.push(`<div>Contact: <b>${t.deliveryContact}</b></div>`);
-  }
+  // Delivery address/contact get a dedicated full-width block (see buildDocHTML),
+  // not the cramped right-aligned meta column.
 
   const payLines = [`Method: <b>${pmLabel}</b>`];
   if ((t.method||'') === 'cash' && t.cashGiven != null) {
@@ -1531,17 +1661,24 @@ function viewTransaction(id) {
     if (biz.accountNumber) payLines.push(`Account No.: ${biz.accountNumber}`);
   }
 
-  const docHtml = buildDocHTML({
+  return {
     docType: 'RECEIPT',
     billedTo: `<b style="color:#2A2A28;font-weight:600">${customer}</b>`,
     metaLines,
     status: isRefund ? 'REFUNDED' : 'PAID',
     statusStyle: isRefund ? 'background:#fbe9e9;color:#c0392b' : 'background:#e7f3ea;color:#2f7d46',
+    delivery: { orderType: t.orderType, location: t.deliveryLocation, contact: t.deliveryContact },
     items, subtotal: t.subtotal, discount: t.discount||0, tax: t.tax, taxRate: biz.taxRate, total: t.total,
     paymentInfo: payLines.join('<br>'),
     thanks: biz.receiptFooter || 'Thank you!',
-  });
-  openModal(`Receipt — ${t.id}`, `<div class="invoice-preview-wrap">${docHtml}</div>`,
+  };
+}
+
+function viewTransaction(id) {
+  const t = DB.transactions.find(x => x.id === id);
+  if (!t) return;
+  const docHtml = buildDocHTML(buildReceiptCfg(t));
+  openModal(`Receipt — ${t.id}`, `${deliveryManagePanelHTML(t)}<div class="invoice-preview-wrap">${docHtml}</div>`,
     `<button class="btn btn-secondary" onclick="closeModal()">Close</button>
      <button class="btn btn-ghost" onclick="window.print()">
        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -1553,27 +1690,289 @@ function viewTransaction(id) {
      </button>`, 'modal-lg');
 }
 
+/* ── Delivery management panel (transaction detail) ─────────────
+   Shows Order Type for every order, and for deliveries: address,
+   contact, schedule, delivered timestamp + the Mark-as-Delivered
+   toggle and Postpone action (Parts 2 & 3). */
+function deliveryManagePanelHTML(t) {
+  if (!t) return '';
+  if (t.orderType !== 'delivery') {
+    return `<div style="display:flex;align-items:center;gap:8px;background:var(--pastel-teal);border-radius:var(--r);padding:11px 14px;margin-bottom:14px">
+      <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#0F766E">Order Type</span>
+      <span style="margin-left:auto;font-weight:800;color:#0F766E">Pickup</span>
+    </div>`;
+  }
+  const delivered = t.deliveryStatus === 'delivered';
+  const toggleBtn = delivered
+    ? `<button class="btn btn-secondary btn-sm" onclick="setDeliveryStatus('${t.id}',false,true)">↺ Mark as Pending</button>`
+    : `<button class="btn btn-success btn-sm" onclick="setDeliveryStatus('${t.id}',true,true)">✓ Mark as Delivered</button>`;
+  const postponeBtn = delivered ? ''
+    : `<button class="btn btn-ghost btn-sm" onclick="postponeOrder('${t.id}',true)">Postpone to Tomorrow →</button>`;
+  return `<div style="border:1.5px solid ${delivered?'var(--success)':'var(--border-md)'};border-radius:var(--r);padding:14px;margin-bottom:14px;background:${delivered?'var(--success-light,#f0fdf4)':'var(--surface)'}">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-muted)">Order Type</span>
+      <span style="margin-left:auto">${orderTypeBadge(t)}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+      <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-muted)">Delivery Status</span>
+      <span style="margin-left:auto">${delivered
+        ? `<span class="badge-pill badge-success">Delivered ✓</span>`
+        : `<span class="badge-pill" style="background:var(--pastel-orange);color:#C2410C">Pending</span>`}</span>
+    </div>
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-muted);margin-bottom:4px">Delivery Address</div>
+    <div style="font-size:13.5px;font-weight:600;color:var(--text-primary);line-height:1.4">${t.deliveryLocation||'—'}</div>
+    <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px">Contact: <strong>${t.deliveryContact||'—'}</strong></div>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:4px">Scheduled: ${formatDate(DB.orderDate(t))}${t.postponedFrom?` · postponed from ${formatDate(t.postponedFrom)}`:''}</div>
+    ${delivered&&t.deliveredAt?`<div style="font-size:12px;color:var(--success);font-weight:700;margin-top:4px">Delivered on ${formatDateTime(t.deliveredAt)}</div>`:''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:13px">${toggleBtn}${postponeBtn}</div>
+  </div>`;
+}
+
+// Toggle a delivery order's fulfillment status (Part 3).
+function setDeliveryStatus(id, delivered, reopen) {
+  const t = delivered ? DB.markDelivered(id) : DB.unmarkDelivered(id);
+  if (!t) { showToast('Could not update delivery status', 'error'); return; }
+  DB.save();
+  showToast(delivered ? `Order ${id} marked Delivered ✓` : `Order ${id} set back to Pending`, delivered ? 'success' : 'warning');
+  refreshOrderViews();
+  if (reopen) viewTransaction(id);
+}
+
+// Carry a pending delivery over to the next day (Part 5).
+function postponeOrder(id, reopen) {
+  const t = DB.postponeDelivery(id);
+  if (!t) { showToast('Could not postpone this order', 'error'); return; }
+  DB.save();
+  showToast(`Order ${id} moved to ${formatDate(t.scheduledDate)}`, 'info');
+  refreshOrderViews();
+  if (reopen) viewTransaction(id);
+}
+
+// Re-render whichever order-bearing screen is visible so lists/badges update live.
+function refreshOrderViews() {
+  if (['orders','sales','dashboard'].includes(App.currentPage)) {
+    const el = document.getElementById('pageContent');
+    if (el) renderPage(App.currentPage, el);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   SHARE AS IMAGE — invoices & receipts (Part 1)
+   ──────────────────────────────────────────────────────────
+   The on-screen invoice/receipt is rendered to a PNG and shared
+   through the native share sheet (Web Share API, files). This is
+   the web-stack equivalent of expo-sharing + view-shot — the brief
+   was written for React Native, but this app is vanilla web with no
+   Node/npm, so no native libs are available. We paint the document
+   onto a <canvas> manually (rather than rasterizing the DOM) because
+   exporting an SVG/foreignObject snapshot taints the canvas and is
+   blocked by the browser. Falls back to a PNG download where the
+   Web Share API or file-sharing isn't supported.
+   ══════════════════════════════════════════════════════════ */
+
+// Strip the small amount of inline HTML used in cfg fields down to text lines.
+function _docTextLines(html) {
+  return String(html == null ? '' : html)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(div|p)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .split('\n').map(s => s.trim()).filter(Boolean);
+}
+
+function _roundRect(ctx, x, y, w, h, r) {
+  if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); return; }
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function _truncate(ctx, text, maxWidth) {
+  text = String(text == null ? '' : text);
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let s = text;
+  while (s.length > 1 && ctx.measureText(s + '…').width > maxWidth) s = s.slice(0, -1);
+  return s + '…';
+}
+
+// Paint the document config onto a cropped canvas and return it.
+function renderDocCanvas(cfg) {
+  const biz   = DB.settings;
+  const S     = 2;                     // supersample for crisp text
+  const W     = 720;                   // logical paper width
+  const PADX  = 40, PADTOP = 44, PADBOT = 36;
+  const serif = "'Playfair Display', Georgia, serif";
+  const sans  = "'Inter', system-ui, sans-serif";
+  const cream = '#F6F3EC', ink = '#2A2A28', muted = '#8A8780', sub = '#54514A', hair = '#E6E1D5';
+
+  const cv  = document.createElement('canvas');
+  cv.width  = W * S; cv.height = 1700 * S;
+  const ctx = cv.getContext('2d');
+  ctx.scale(S, S);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = cream; ctx.fillRect(0, 0, W, 1700);
+  const setLS = v => { try { ctx.letterSpacing = v; } catch (_) {} };
+
+  let y = PADTOP;
+  // Emblem (dark circle + business initials)
+  const ecx = PADX + 32, ecy = y + 32;
+  ctx.beginPath(); ctx.arc(ecx, ecy, 32, 0, Math.PI * 2); ctx.fillStyle = '#1A1A1A'; ctx.fill();
+  const initials = (biz.businessName || 'DP').split(' ').map(w => w[0]).join('').slice(0, 3).toUpperCase();
+  ctx.fillStyle = '#fff'; ctx.font = `600 17px ${serif}`; ctx.textAlign = 'center';
+  ctx.fillText(initials, ecx, ecy + 6);
+  // Doc title (right)
+  ctx.textAlign = 'right'; ctx.fillStyle = ink; ctx.font = `600 34px ${serif}`; setLS('4px');
+  ctx.fillText(cfg.docType, W - PADX, y + 34); setLS('0px');
+  y += 64 + 30;
+
+  // Billed-to (left) + meta (right)
+  const billedLines = _docTextLines(cfg.billedTo);
+  const metaLines   = (cfg.metaLines || []).flatMap(_docTextLines);
+  ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = `700 11px ${sans}`;
+  ctx.fillText('BILLED TO:', PADX, y);
+  let ly = y + 20;
+  billedLines.forEach((l, i) => {
+    ctx.font = i === 0 ? `600 13px ${sans}` : `400 12.5px ${sans}`;
+    ctx.fillStyle = i === 0 ? ink : sub;
+    ctx.fillText(l, PADX, ly); ly += 20;
+  });
+  let ry = y; ctx.textAlign = 'right'; ctx.font = `400 12.5px ${sans}`; ctx.fillStyle = sub;
+  metaLines.forEach(l => { ctx.fillText(l, W - PADX, ry); ry += 22; });
+  if (cfg.status) {
+    ctx.font = `700 10px ${sans}`;
+    ctx.fillStyle = cfg.status === 'REFUNDED' || cfg.status === 'OVERDUE' ? '#c0392b' : (cfg.status === 'PAID' ? '#2f7d46' : '#b7892b');
+    setLS('1.4px'); ctx.fillText(cfg.status, W - PADX, ry + 6); setLS('0px'); ry += 22;
+  }
+  y = Math.max(ly, ry) + 18;
+
+  // Delivery block
+  if (cfg.delivery && cfg.delivery.orderType === 'delivery') {
+    const bw = W - PADX * 2, bh = 66;
+    ctx.fillStyle = '#F0ECE0'; _roundRect(ctx, PADX, y, bw, bh, 8); ctx.fill();
+    ctx.strokeStyle = hair; ctx.lineWidth = 1; _roundRect(ctx, PADX, y, bw, bh, 8); ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.font = `700 10px ${sans}`; ctx.fillStyle = muted; setLS('1px'); ctx.fillText('DELIVERY ADDRESS', PADX + 14, y + 20); setLS('0px');
+    ctx.font = `600 13.5px ${sans}`; ctx.fillStyle = ink; ctx.fillText(_truncate(ctx, cfg.delivery.location || '—', bw - 28), PADX + 14, y + 40);
+    ctx.font = `400 12px ${sans}`; ctx.fillStyle = sub; ctx.fillText('Contact: ' + (cfg.delivery.contact || '—'), PADX + 14, y + 57);
+    y += bh + 18;
+  }
+
+  // Item table
+  const colItem = PADX, colQty = W - PADX - 250, colPrice = W - PADX - 120, colTotal = W - PADX;
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(PADX, y); ctx.lineTo(W - PADX, y); ctx.stroke();
+  y += 20;
+  ctx.font = `700 11px ${sans}`; ctx.fillStyle = ink;
+  ctx.textAlign = 'left';   ctx.fillText('Item', colItem, y);
+  ctx.textAlign = 'center'; ctx.fillText('Quantity', colQty, y);
+  ctx.textAlign = 'right';  ctx.fillText('Unit Price', colPrice, y);
+  ctx.fillText('Total', colTotal, y);
+  y += 10; ctx.strokeStyle = '#cdc7b9'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(PADX, y); ctx.lineTo(W - PADX, y); ctx.stroke();
+  const items = cfg.items || [];
+  if (!items.length) {
+    y += 34; ctx.textAlign = 'center'; ctx.fillStyle = muted; ctx.font = `400 12.5px ${sans}`;
+    ctx.fillText('No line items', W / 2, y); y += 6;
+  }
+  items.forEach(it => {
+    y += 26;
+    ctx.fillStyle = '#3c3a34'; ctx.font = `400 12.5px ${sans}`;
+    ctx.textAlign = 'left';   ctx.fillText(_truncate(ctx, it.name, colQty - colItem - 70), colItem, y);
+    ctx.textAlign = 'center'; ctx.fillText(String(it.qty), colQty, y);
+    ctx.textAlign = 'right';  ctx.fillText(DB.fmt(it.price), colPrice, y);
+    ctx.fillText(DB.fmt(it.amount), colTotal, y);
+    y += 9; ctx.strokeStyle = hair;
+    ctx.beginPath(); ctx.moveTo(PADX, y); ctx.lineTo(W - PADX, y); ctx.stroke();
+  });
+  y += 24;
+
+  // Totals (right half)
+  const tx0 = W / 2, tx1 = W - PADX;
+  const totRow = (label, val) => {
+    ctx.font = `400 12px ${sans}`; ctx.fillStyle = '#6f6c64';
+    ctx.textAlign = 'left';  ctx.fillText(label, tx0, y);
+    ctx.textAlign = 'right'; ctx.fillText(val, tx1, y);
+    y += 12; ctx.strokeStyle = hair;
+    ctx.beginPath(); ctx.moveTo(tx0, y); ctx.lineTo(tx1, y); ctx.stroke(); y += 16;
+  };
+  totRow('Subtotal', DB.fmt(cfg.subtotal));
+  if (cfg.discount > 0) totRow('Discount', '−' + DB.fmt(cfg.discount));
+  totRow('Tax (' + cfg.taxRate + '%)', DB.fmt(cfg.tax));
+  y += 8;
+  ctx.font = `700 23px ${serif}`; ctx.fillStyle = ink;
+  ctx.textAlign = 'left';  ctx.fillText(cfg.totalLabel || 'Total', tx0, y + 8);
+  ctx.textAlign = 'right'; ctx.fillText(DB.fmt(cfg.total), tx1, y + 8);
+  y += 8 + 34;
+
+  // Thanks
+  ctx.textAlign = 'left'; ctx.font = `500 21px ${serif}`; ctx.fillStyle = ink;
+  ctx.fillText(cfg.thanks || 'Thank you!', PADX, y + 16); y += 16 + 30;
+
+  // Footer — payment info (left) + business (right)
+  const payLines = _docTextLines(cfg.paymentInfo);
+  let fy = y;
+  if (payLines.length) {
+    ctx.textAlign = 'left'; ctx.font = `700 11px ${sans}`; ctx.fillStyle = ink;
+    setLS('1px'); ctx.fillText('PAYMENT INFORMATION', PADX, fy); setLS('0px'); fy += 18;
+    ctx.font = `400 12px ${sans}`; ctx.fillStyle = sub;
+    payLines.forEach(l => { ctx.fillText(l, PADX, fy); fy += 18; });
+  }
+  let by = y; ctx.textAlign = 'right'; ctx.font = `600 19px ${serif}`; ctx.fillStyle = ink;
+  ctx.fillText(biz.businessName, W - PADX, by + 4); by += 24;
+  ctx.font = `400 11px ${sans}`; ctx.fillStyle = muted;
+  if (biz.address) { ctx.fillText(_truncate(ctx, biz.address, W / 2 - 10), W - PADX, by); by += 16; }
+  if (biz.phone)   { ctx.fillText(biz.phone, W - PADX, by); by += 16; }
+  y = Math.max(fy, by) + PADBOT;
+
+  // Crop to actual content height
+  const H = Math.round(y);
+  const out = document.createElement('canvas');
+  out.width = W * S; out.height = H * S;
+  out.getContext('2d').drawImage(cv, 0, 0, W * S, H * S, 0, 0, W * S, H * S);
+  return out;
+}
+
+// Render the cfg to PNG and open the native share sheet (file), with fallbacks.
+async function shareDocImage(cfg, filename, title, text) {
+  try {
+    showToast('Preparing document…', 'info');
+    // Make sure brand fonts are ready before painting (else canvas falls back).
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (_) {} }
+    const canvas = renderDocCanvas(cfg);
+    const blob = await new Promise((res, rej) =>
+      canvas.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
+    const file = new File([blob], filename, { type: 'image/png' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+      await navigator.share({ files: [file], title, text });
+      return;
+    }
+    // Fallback: download the image so the user can attach it in any app.
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast('Native share unavailable here — saved the image so you can attach it', 'info');
+  } catch (e) {
+    if (e && (e.name === 'AbortError' || e.name === 'NotAllowedError')) return; // user dismissed the sheet
+    showToast('Could not generate the document image — try Print instead', 'error');
+  }
+}
+
 function shareTransaction(id) {
   const t = DB.transactions.find(x => x.id === id);
   if (!t) return;
-  const customer = t.customerName || t.customer || 'Walk-in Customer';
-  const text = `🧾 Receipt from ${DB.settings.businessName}\n` +
-    `Transaction: ${t.id}\n` +
-    `Date: ${t.date} ${t.time || ''}\n` +
-    `Customer: ${customer}\n` +
-    `Items: ${t.items}\n` +
-    `Subtotal: ${DB.fmt(t.subtotal)}\n` +
-    `Tax: ${DB.fmt(t.tax)}\n` +
-    `Total: ${DB.fmt(t.total)}\n` +
-    `Payment: ${t.method || t.payment || 'Cash'}\n` +
-    `Order Type: ${t.orderType==='delivery'?'Delivery':'Pickup'}\n` +
-    (t.orderType==='delivery' ? `Deliver to: ${t.deliveryLocation||'—'}\nContact: ${t.deliveryContact||'—'}\n` : '') +
-    `Status: ${t.status === 'refunded' ? 'Refunded' : 'Completed'}`;
-  if (navigator.share) {
-    navigator.share({ title: `Receipt ${t.id}`, text }).catch(() => {});
-  } else {
-    navigator.clipboard.writeText(text).then(() => showToast('Receipt copied to clipboard', 'success'));
-  }
+  shareDocImage(buildReceiptCfg(t), `Receipt-${t.id}.png`, `Receipt ${t.id}`,
+    `Receipt ${t.id} from ${DB.settings.businessName}`);
+}
+
+function shareInvoiceDoc(number) {
+  const inv = DB.invoices.find(i => (i.number || i.id) === number) || DB.invoices.find(i => i.id === number);
+  if (!inv) { showToast('Invoice not found', 'error'); return; }
+  const num = inv.number || inv.id;
+  shareDocImage(buildInvoiceCfg(inv), `Invoice-${num}.png`, `Invoice ${num}`,
+    `Invoice ${num} from ${DB.settings.businessName}`);
 }
 
 /* ── Product Picker Modal (cart + button) ──────────────── */
@@ -1848,6 +2247,13 @@ function buildDocHTML(cfg) {
         </div>
       </div>
 
+      ${cfg.delivery && cfg.delivery.orderType === 'delivery' ? `
+      <div style="margin:0 0 18px;padding:12px 14px;background:#F6F3EC;border:1px solid #E6E1D5;border-radius:8px">
+        <div style="font-size:10px;font-weight:700;letter-spacing:1px;color:#8A8780;text-transform:uppercase;margin-bottom:5px">Delivery Address</div>
+        <div style="font-size:13.5px;font-weight:600;color:#2A2A28;line-height:1.4">${cfg.delivery.location || '—'}</div>
+        <div style="font-size:12px;color:#54514A;margin-top:4px">Contact: <strong style="color:#2A2A28">${cfg.delivery.contact || '—'}</strong></div>
+      </div>` : ''}
+
       <table class="doc-table">
         <thead><tr><th>Item</th><th class="c">Quantity</th><th class="r">Unit Price</th><th class="r">Total</th></tr></thead>
         <tbody>${itemRows}</tbody>
@@ -1874,10 +2280,8 @@ function buildDocHTML(cfg) {
     </div>`;
 }
 
-function viewInvoice(id) {
-  const inv  = DB.invoices.find(i => i.id === id);
-  if (!inv) return;
-
+// The invoice's document config — shared by buildDocHTML and renderDocCanvas.
+function buildInvoiceCfg(inv) {
   const cust    = DB.customers.find(c => c.name === inv.customer) || {};
   const biz     = DB.settings;
   const subtotal = inv.subtotal ?? inv.amount ?? 0;
@@ -1885,7 +2289,6 @@ function viewInvoice(id) {
   const total    = inv.total    ?? subtotal + tax;
   const dueDate  = inv.dueDate  || 'N/A';
   const number   = inv.number   || inv.id;
-  const initials = biz.businessName.split(' ').map(w=>w[0]).join('').slice(0,3).toUpperCase() || 'DP';
 
   const statusStyleMap = {
     paid:    'background:#e7f3ea;color:#2f7d46',
@@ -1917,7 +2320,7 @@ function viewInvoice(id) {
   if (biz.accountNumber) payLines.push(`Account No.: ${biz.accountNumber}`);
   payLines.push(`Pay by: ${formatDate(dueDate)}`);
 
-  const docHtml = buildDocHTML({
+  return {
     docType: 'INVOICE',
     billedTo, metaLines,
     status: inv.status.toUpperCase(),
@@ -1926,8 +2329,16 @@ function viewInvoice(id) {
     totalLabel: 'Total Due',
     paymentInfo: payLines.join('<br>'),
     thanks: 'Thank you for your Business!',
-  });
+  };
+}
 
+function viewInvoice(id) {
+  const inv  = DB.invoices.find(i => i.id === id);
+  if (!inv) return;
+
+  const cust    = DB.customers.find(c => c.name === inv.customer) || {};
+  const number  = inv.number || inv.id;
+  const docHtml = buildDocHTML(buildInvoiceCfg(inv));
   const customerEmail = cust.email || '';
 
   openModal(`Invoice ${number}`,
@@ -1949,6 +2360,10 @@ function viewInvoice(id) {
      <button class="btn btn-ghost" onclick="window.print()">
        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
        Print
+     </button>
+     <button class="btn btn-primary" onclick="shareInvoiceDoc('${number}')">
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+       Share
      </button>
      ${inv.status!=='paid'?`<button class="btn btn-success" onclick="closeModal();markInvoicePaid('${inv.id}')">Mark as Paid</button>`:''}`,
     'modal-lg');
@@ -2097,7 +2512,7 @@ function renderInventory(el) {
 
     <!-- Stock movement audit log -->
     ${(() => {
-      const col = { sale:'#DC2626', refund:'#2563EB', restock:'#059669', received:'#059669', adjustment:'#6B7280', new:'#F5C842', exchange:'#7C3AED' };
+      const col = { sale:'#DC2626', refund:'#2563EB', restock:'#059669', received:'#059669', adjustment:'#6B7280', new:'#0D6B5E', exchange:'#7C3AED' };
       const lbl = { sale:'Sale', refund:'Refund', restock:'Restock', received:'Received', adjustment:'Adjusted', new:'New', exchange:'Exchange' };
       const moves = (DB.stockMoves || []).slice(0, 12);
       return `<div class="section" style="padding-bottom:24px">
@@ -2964,7 +3379,7 @@ function viewSalesReport() {
         </div>
       </div>
       <div style="padding:16px 18px;border-bottom:1px solid #f0f0f0">
-        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#FFD42E;margin-bottom:10px">Summary</div>
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#14877A;margin-bottom:10px">Summary</div>
         <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid #f5f5f5"><span style="color:#555">Total Revenue</span><span style="font-weight:700;color:#059669">${DB.fmt(revenue)}</span></div>
         <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid #f5f5f5"><span style="color:#555">Cash Sales</span><span style="font-weight:700">${DB.fmt(cashTotal)}</span></div>
         <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid #f5f5f5"><span style="color:#555">Card Sales</span><span style="font-weight:700">${DB.fmt(cardTotal)}</span></div>
@@ -2972,19 +3387,19 @@ function viewSalesReport() {
         <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0"><span style="color:#555">Transactions</span><span style="font-weight:700">${txns.length}</span></div>
       </div>
       <div style="padding:16px 18px;border-bottom:1px solid #f0f0f0">
-        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#FFD42E;margin-bottom:10px">Daily Breakdown</div>
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#14877A;margin-bottom:10px">Daily Breakdown</div>
         ${days.map(([d,amt])=>`
           <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f5f5f5">
             <div>
               <div style="font-size:13px;font-weight:600;color:#1a1a1a">${d}</div>
               <div style="font-size:11px;color:#aaa">${txns.filter(t=>t.date===d).length} transactions</div>
             </div>
-            <span style="font-size:14px;font-weight:800;color:#FFD42E">${DB.fmt(amt)}</span>
+            <span style="font-size:14px;font-weight:800;color:#14877A">${DB.fmt(amt)}</span>
           </div>`).join('')}
       </div>
       <div style="background:#f8fffe;padding:14px 18px;display:flex;justify-content:space-between;align-items:center">
         <span style="font-size:15px;font-weight:800;color:#1a1a1a">Total Revenue</span>
-        <span style="font-size:26px;font-weight:900;color:#FFD42E">${DB.fmt(revenue)}</span>
+        <span style="font-size:26px;font-weight:900;color:#14877A">${DB.fmt(revenue)}</span>
       </div>
       <div style="background:linear-gradient(135deg,#0D2E2C 0%,#1A5C56 50%,#4ECDC4 100%);padding:10px 18px;text-align:center">
         <div style="font-size:11px;color:rgba(255,255,255,0.65)">${biz.receiptFooter || 'Thank you for your business!'}</div>
@@ -3690,10 +4105,10 @@ function viewQuotation(id) {
       <div style="padding:14px 18px">
         <table style="width:100%;border-collapse:collapse">
           <thead><tr>
-            <th style="text-align:left;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#FFD42E;padding-bottom:6px;border-bottom:2px solid #FFD42E">Item</th>
-            <th style="text-align:center;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#FFD42E;padding-bottom:6px;border-bottom:2px solid #FFD42E">Qty</th>
-            <th style="text-align:right;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#FFD42E;padding-bottom:6px;border-bottom:2px solid #FFD42E">Price</th>
-            <th style="text-align:right;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#FFD42E;padding-bottom:6px;border-bottom:2px solid #FFD42E">Total</th>
+            <th style="text-align:left;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#14877A;padding-bottom:6px;border-bottom:2px solid #14877A">Item</th>
+            <th style="text-align:center;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#14877A;padding-bottom:6px;border-bottom:2px solid #14877A">Qty</th>
+            <th style="text-align:right;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#14877A;padding-bottom:6px;border-bottom:2px solid #14877A">Price</th>
+            <th style="text-align:right;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#14877A;padding-bottom:6px;border-bottom:2px solid #14877A">Total</th>
           </tr></thead>
           <tbody>${q.items.map(i=>`<tr>
             <td style="padding:8px 0;font-size:13px;border-bottom:1px solid #f5f5f5">${i.name}</td>
@@ -3707,9 +4122,9 @@ function viewQuotation(id) {
         <div style="display:flex;justify-content:space-between;font-size:13px;color:#666;margin-bottom:4px"><span>Subtotal</span><span>${DB.fmt(q.subtotal)}</span></div>
         ${q.discount>0?`<div style="display:flex;justify-content:space-between;font-size:13px;color:#059669;margin-bottom:4px"><span>Discount</span><span>−${DB.fmt(q.discount)}</span></div>`:''}
         <div style="display:flex;justify-content:space-between;font-size:13px;color:#666;margin-bottom:8px"><span>Tax (${biz.taxRate}%)</span><span>${DB.fmt(q.tax)}</span></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:2px solid #FFD42E">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:2px solid #14877A">
           <span style="font-size:15px;font-weight:800">Total</span>
-          <span style="font-size:18px;font-weight:900;color:#FFD42E">${DB.fmt(q.total)}</span>
+          <span style="font-size:18px;font-weight:900;color:#14877A">${DB.fmt(q.total)}</span>
         </div>
       </div>
       ${q.notes?`<div style="padding:10px 18px;border-top:1px solid #f0f0f0;font-size:12px;color:#888">Notes: ${q.notes}</div>`:''}
@@ -3919,6 +4334,217 @@ function renderCosting(el) {
 }
 
 /* ══════════════════════════════════════════════════════════
+   ORDERS HUB — Deliveries & Pickups (Part 4)
+   ══════════════════════════════════════════════════════════ */
+// Shared row icons for the large order cards (orders + pre-orders).
+const _ocPin   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;color:var(--text-muted)"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+const _ocPhone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;color:var(--text-muted)"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.94.36 1.86.7 2.73a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.35-1.27a2 2 0 0 1 2.11-.45c.87.34 1.79.57 2.73.7A2 2 0 0 1 22 16.92z"/></svg>';
+const _ocBag   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;color:var(--text-muted)"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+
+function _itemsSummary(items, fallbackCount) {
+  const list = items || [];
+  if (!list.length) return `${fallbackCount} item${fallbackCount !== 1 ? 's' : ''}`;
+  const totalQty = list.reduce((s, i) => s + i.qty, 0);
+  return list.length <= 2
+    ? list.map(i => `${i.qty}× ${i.name}`).join(', ')
+    : `${totalQty} items · ${list.slice(0,2).map(i => i.name).join(', ')}…`;
+}
+
+// Large at-a-glance card for a regular order (sale).
+function orderCardHTML(t) {
+  const isDel     = t.orderType === 'delivery';
+  const delivered = t.deliveryStatus === 'delivered';
+  const itemsSummary = _itemsSummary(t.cartItems, t.items);
+  const quickBtn = isDel && !delivered
+    ? `<button class="btn btn-success btn-sm" onclick="event.stopPropagation();setDeliveryStatus('${t.id}',true,false)">✓ Mark Delivered</button>` : '';
+  const postpone = isDel && !delivered
+    ? `<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();postponeOrder('${t.id}',false)">Postpone →</button>` : '';
+  return `<div class="order-card${delivered?' delivered':''}" onclick="viewTransaction('${t.id}')">
+    <div class="order-card-top">
+      <div style="min-width:0">
+        <div class="order-card-id">${t.id}</div>
+        <div class="order-card-cust">${t.customerName || 'Walk-in Customer'}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="order-card-total">${DB.fmt(t.total)}</div>
+        <div style="display:flex;gap:5px;justify-content:flex-end;margin-top:5px;flex-wrap:wrap">${orderTypeBadge(t)} ${deliveryStatusBadge(t)}</div>
+      </div>
+    </div>
+    ${isDel ? `
+      <div class="order-card-row">${_ocPin}<span>${t.deliveryLocation || '—'}</span></div>
+      <div class="order-card-row">${_ocPhone}<span>${t.deliveryContact || '—'}</span></div>` : ''}
+    <div class="order-card-row">${_ocBag}<span>${itemsSummary}</span></div>
+    <div class="order-card-foot">
+      <span class="order-card-date">${formatDate(DB.orderDate(t))}${t.time ? ' · '+t.time : ''}${t.postponedFrom ? ' · postponed' : ''}</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${postpone}${quickBtn}</div>
+    </div>
+  </div>`;
+}
+
+// Large card for a pre-order — same format, with a "Pre Order — <status>" badge.
+function preOrderCardHTML(p) {
+  const isDel = p.orderType === 'delivery';
+  const meta  = PRE_STATUS[p.status] || PRE_STATUS.pending;
+  const itemsSummary = _itemsSummary(p.cartItems, (p.cartItems||[]).reduce((s,i)=>s+i.qty,0));
+  const acts = [];
+  if (p.status === 'pending') acts.push(`<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();setPreStatus('${p.id}','confirmed')">Confirm</button>`);
+  if (p.status === 'pending' || p.status === 'confirmed') {
+    acts.push(`<button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="event.stopPropagation();setPreStatus('${p.id}','cancelled')">Cancel</button>`);
+    acts.push(`<button class="btn btn-success btn-sm" onclick="event.stopPropagation();fulfillPreOrder('${p.id}')">Fulfill → Sale</button>`);
+  }
+  return `<div class="order-card" onclick="viewPreOrder('${p.id}')">
+    <div class="order-card-top">
+      <div style="min-width:0">
+        <div class="order-card-id">${p.id}</div>
+        <div class="order-card-cust">${p.customerName || 'Walk-in Customer'}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="order-card-total">${DB.fmt(p.total||0)}</div>
+        <div style="display:flex;gap:5px;justify-content:flex-end;margin-top:5px;flex-wrap:wrap">${orderTypeBadge(p)} <span class="badge-pill ${meta.cls}" style="font-size:9.5px">Pre Order — ${meta.label}</span></div>
+      </div>
+    </div>
+    ${isDel ? `
+      <div class="order-card-row">${_ocPin}<span>${p.deliveryLocation || '—'}</span></div>
+      <div class="order-card-row">${_ocPhone}<span>${p.deliveryContact || '—'}</span></div>` : ''}
+    <div class="order-card-row">${_ocBag}<span>${itemsSummary}</span></div>
+    <div class="order-card-foot">
+      <span class="order-card-date">${formatDate(p.date)}${p.time ? ' · '+p.time : ''}</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${acts.join('')}</div>
+    </div>
+  </div>`;
+}
+
+// Segmented [Orders][Pre Orders] toggle; switching re-renders without resetting.
+function setOrdersTab(tab) {
+  App.ordersTab = tab;
+  const el = document.getElementById('pageContent');
+  if (el) renderOrders(el);
+}
+
+// Merged Orders + Pre-Orders screen. The segmented control switches the body;
+// the filter bar swaps to match whichever tab is active (Part 3).
+function renderOrders(el) {
+  const isPre = App.ordersTab === 'preorders';
+  const seg = (val,label) => `<button class="seg-btn${App.ordersTab===val?' active':''}" onclick="setOrdersTab('${val}')">${label}</button>`;
+  const active = DB.transactions.filter(t => t.status !== 'refunded');
+  const headerSub = isPre
+    ? `${(DB.preOrders||[]).length} pre-orders`
+    : `${active.filter(t => t.orderType==='delivery' && t.deliveryStatus==='pending').length} pending delivery`;
+  const newBtn = isPre
+    ? `<button class="btn btn-primary" onclick="openPreOrderModal()">+ New Pre-Order</button>`
+    : `<button class="btn btn-primary" onclick="openQuickOrder()">+ New Order</button>`;
+
+  el.innerHTML = `
+    <div class="page-header" style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div class="page-header-title">Orders</div>
+        <div class="page-header-sub">${headerSub}</div>
+      </div>
+      ${newBtn}
+    </div>
+
+    <div class="section" style="padding-bottom:6px">
+      <div class="seg-control">${seg('orders','Orders')}${seg('preorders','Pre Orders')}</div>
+    </div>
+
+    ${isPre ? preOrdersTabBody() : ordersTabBody()}`;
+}
+
+// ── Orders tab body: KPIs + when/type/status filters + order cards ──
+function ordersTabBody() {
+  const today = new Date().toISOString().split('T')[0];
+  const dateF = App.orderDateFilter, typeF = App.orderTypeFilter, statusF = App.orderStatusFilter;
+  const list  = DB.queryOrders({ date: dateF, type: typeF, status: statusF });
+  // Pending deliveries float to the top, then newest first.
+  list.sort((a,b) => {
+    const ap = (a.orderType==='delivery' && a.deliveryStatus==='pending') ? 0 : 1;
+    const bp = (b.orderType==='delivery' && b.deliveryStatus==='pending') ? 0 : 1;
+    if (ap !== bp) return ap - bp;
+    const ad = DB.orderDate(a), bd = DB.orderDate(b);
+    if (ad !== bd) return ad < bd ? 1 : -1;
+    return (b.time||'').localeCompare(a.time||'');
+  });
+
+  const active        = DB.transactions.filter(t => t.status !== 'refunded');
+  const todayPending  = DB.pendingDeliveriesOn(today).length;
+  const pendingTotal  = active.filter(t => t.orderType==='delivery' && t.deliveryStatus==='pending').length;
+  const deliveredCnt  = active.filter(t => t.orderType==='delivery' && t.deliveryStatus==='delivered').length;
+
+  const chip = (group, val, label, cur) =>
+    `<div class="filter-tab${cur===val?' active':''}" onclick="App.${group}='${val}';setOrdersTab('orders')">${label}</div>`;
+  const grpLabel = txt => `<div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);padding:0 16px 5px">${txt}</div>`;
+
+  return `
+    <div class="section">
+      <div class="kpi-grid">
+        ${miniKPI('Pending Today', todayPending, 'Deliveries due', todayPending?'down':'neutral', 'var(--pastel-orange)')}
+        ${miniKPI('All Pending',   pendingTotal, 'Awaiting delivery','neutral','var(--pastel-yellow)')}
+        ${miniKPI('Delivered',     deliveredCnt, 'Completed','up','var(--pastel-green)')}
+      </div>
+    </div>
+
+    <div class="section" style="padding-top:0">
+      ${grpLabel('When')}
+      <div class="filter-tabs" style="margin-bottom:10px">
+        ${chip('orderDateFilter','today','Today',dateF)}
+        ${chip('orderDateFilter','week','This Week',dateF)}
+        ${chip('orderDateFilter','all','All',dateF)}
+      </div>
+      ${grpLabel('Type')}
+      <div class="filter-tabs" style="margin-bottom:10px">
+        ${chip('orderTypeFilter','all','All',typeF)}
+        ${chip('orderTypeFilter','delivery','Deliveries Only',typeF)}
+        ${chip('orderTypeFilter','pickup','Pickups Only',typeF)}
+      </div>
+      ${grpLabel('Delivery status')}
+      <div class="filter-tabs">
+        ${chip('orderStatusFilter','all','Any',statusF)}
+        ${chip('orderStatusFilter','pending','Pending Delivery',statusF)}
+        ${chip('orderStatusFilter','delivered','Delivered',statusF)}
+      </div>
+    </div>
+
+    <div class="section" style="padding-bottom:24px">
+      ${list.length
+        ? `<div class="order-grid">${list.map(orderCardHTML).join('')}</div>`
+        : `<div class="card" style="padding:36px 20px;text-align:center;color:var(--text-muted);font-size:13.5px">
+             No orders match these filters.<br>Try widening the date range or clearing the status filter.
+           </div>`}
+    </div>`;
+}
+
+// ── Pre-Orders tab body: KPIs + status filters + large pre-order cards ──
+function preOrdersTabBody() {
+  const all = DB.preOrders || [];
+  const filter = App.preFilter || 'all';
+  const counts = { pending:0, confirmed:0, fulfilled:0, cancelled:0 };
+  all.forEach(p => { counts[p.status] = (counts[p.status]||0)+1; });
+  const list = all.filter(p => filter==='all' || p.status===filter);
+  const tabs = [['all','All'],['pending','Pending'],['confirmed','Confirmed'],['fulfilled','Fulfilled'],['cancelled','Cancelled']];
+
+  return `
+    <div class="section">
+      <div class="kpi-grid">
+        ${miniKPI('Pending',   counts.pending,   'Awaiting confirm','neutral','var(--pastel-yellow)')}
+        ${miniKPI('Confirmed', counts.confirmed, 'Ready to fulfill','up','var(--pastel-blue)')}
+        ${miniKPI('Fulfilled', counts.fulfilled, 'Completed','up','var(--pastel-green)')}
+      </div>
+    </div>
+
+    <div class="filter-tabs">
+      ${tabs.map(([v,l]) => `<div class="filter-tab${filter===v?' active':''}" onclick="App.preFilter='${v}';setOrdersTab('preorders')">${l}</div>`).join('')}
+    </div>
+
+    <div class="section" style="padding-bottom:24px">
+      ${list.length
+        ? `<div class="order-grid">${list.map(preOrderCardHTML).join('')}</div>`
+        : `<div class="card" style="padding:36px 20px;text-align:center;color:var(--text-muted);font-size:13.5px">
+             No pre-orders${filter!=='all'?' with this status':''} yet.<br>Tap “+ New Pre-Order” to create one.
+           </div>`}
+    </div>`;
+}
+
+/* ══════════════════════════════════════════════════════════
    PRE-ORDERS — future orders, managed separately from sales
    ══════════════════════════════════════════════════════════ */
 const PRE_STATUS = {
@@ -3932,74 +4558,11 @@ function preStatusBadge(s) {
   return `<span class="badge-pill ${m.cls}" style="font-size:10px">${m.label}</span>`;
 }
 
-function renderPreOrders(el) {
-  const all = DB.preOrders || [];
-  const filter = App.preFilter || 'all';
-  const counts = { pending:0, confirmed:0, fulfilled:0, cancelled:0 };
-  all.forEach(p => { counts[p.status] = (counts[p.status]||0)+1; });
-  const list = all.filter(p => filter==='all' || p.status===filter);
-  const activeValue = all.filter(p => p.status==='pending'||p.status==='confirmed').reduce((s,p)=>s+(p.total||0),0);
-
-  const tabs = [['all','All'],['pending','Pending'],['confirmed','Confirmed'],['fulfilled','Fulfilled'],['cancelled','Cancelled']];
-
-  const card = (p) => {
-    const acts = [];
-    acts.push(`<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();viewPreOrder('${p.id}')">View</button>`);
-    if (p.status==='pending')   acts.push(`<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();setPreStatus('${p.id}','confirmed')">Confirm</button>`);
-    if (p.status==='pending'||p.status==='confirmed') {
-      acts.push(`<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();fulfillPreOrder('${p.id}')">Fulfill</button>`);
-      acts.push(`<button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="event.stopPropagation();setPreStatus('${p.id}','cancelled')">Cancel</button>`);
-    }
-    return `<div class="txn-card" onclick="viewPreOrder('${p.id}')" style="cursor:pointer;flex-wrap:wrap">
-      <div class="txn-icon" style="background:var(--pastel-orange);color:#C2410C">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/><path d="M9 11l3 3L22 4"/></svg>
-      </div>
-      <div class="txn-info">
-        <div class="txn-name">${p.customerName || 'Walk-in Customer'} <span style="color:var(--text-muted);font-weight:500;font-size:12px">· ${p.id}</span></div>
-        <div class="txn-meta">${formatDate(p.date)} · ${(p.cartItems||[]).reduce((s,i)=>s+i.qty,0)} item(s) · ${orderTypeBadge(p)}</div>
-      </div>
-      <div class="txn-right">
-        <div class="txn-amount">${DB.fmt(p.total||0)}</div>
-        ${preStatusBadge(p.status)}
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:8px;justify-content:flex-end">${acts.join('')}</div>
-    </div>`;
-  };
-
-  el.innerHTML = `
-    <div class="page-header" style="display:flex;align-items:center;justify-content:space-between">
-      <div>
-        <div class="page-header-title">Pre Orders</div>
-        <div class="page-header-sub">${all.length} total · ${DB.fmt(activeValue)} pending value</div>
-      </div>
-      <button class="btn btn-primary" onclick="openPreOrderModal()">+ New Pre-Order</button>
-    </div>
-
-    <div class="section">
-      <div class="kpi-grid">
-        ${miniKPI('Pending',   counts.pending,   'Awaiting confirm','neutral','var(--pastel-yellow)')}
-        ${miniKPI('Confirmed', counts.confirmed, 'Ready to fulfill','up','var(--pastel-blue)')}
-        ${miniKPI('Fulfilled', counts.fulfilled, 'Completed','up','var(--pastel-green)')}
-      </div>
-    </div>
-
-    <div class="filter-tabs">
-      ${tabs.map(([v,l]) => `<div class="filter-tab${filter===v?' active':''}" onclick="App.preFilter='${v}';navigate('preorders')">${l}</div>`).join('')}
-    </div>
-
-    <div class="section" style="padding-bottom:24px">
-      <div class="card" style="overflow:hidden">
-        <div class="txn-list">
-          ${list.length ? list.map(card).join('') : `<div style="padding:32px;text-align:center;color:var(--text-muted);font-size:13px">No pre-orders${filter!=='all'?' with this status':''} yet.<br>Tap “+ New Pre-Order” to create one.</div>`}
-        </div>
-      </div>
-    </div>`;
-}
-
 function setPreStatus(id, status) {
   DB.setPreOrderStatus(id, status);
   showToast(`Pre-order ${id} ${status}`, status==='cancelled'?'warning':'success');
-  navigate('preorders');
+  App.ordersTab = 'preorders';
+  navigate('orders');
 }
 
 function fulfillPreOrder(id) {
@@ -4007,7 +4570,8 @@ function fulfillPreOrder(id) {
   if (!txn) { showToast('Could not fulfill this pre-order', 'error'); return; }
   closeModal();
   showToast(`Pre-order fulfilled → sale ${txn.id}`, 'success');
-  navigate('preorders');
+  App.ordersTab = 'preorders';
+  navigate('orders');
 }
 
 function viewPreOrder(id) {
@@ -4167,7 +4731,8 @@ function savePreOrder() {
   App.preCart = []; resetOrderType();
   closeModal();
   showToast('Pre-order created', 'success');
-  navigate('preorders');
+  App.ordersTab = 'preorders';
+  navigate('orders');
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -4797,14 +5362,14 @@ function renderExpenses(el) {
           </div>
         </div>
         <div style="padding:16px 18px;border-bottom:1px solid #f0f0f0">
-          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#FFD42E;margin-bottom:10px">By Category</div>
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#14877A;margin-bottom:10px">By Category</div>
           ${Object.entries(catBreak).sort((a,b)=>b[1]-a[1]).map(([c,a])=>`
             <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid #f5f5f5">
               <span style="color:#555">${c}</span><span style="font-weight:700;color:#DC2626">${DB.fmt(a)}</span>
             </div>`).join('') || '<div style="color:#aaa;text-align:center;padding:10px;font-size:13px">No data</div>'}
         </div>
         <div style="padding:16px 18px;border-bottom:1px solid #f0f0f0">
-          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#FFD42E;margin-bottom:10px">All Expenses</div>
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#14877A;margin-bottom:10px">All Expenses</div>
           ${filtered.map(e=>`
             <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f5f5f5">
               <div>
